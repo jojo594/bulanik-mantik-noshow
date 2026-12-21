@@ -39,7 +39,7 @@ uv run streamlit run demo/app.py                # interaktif demo
 | Yöntem | AUC | Tasarruf, sabit eşik | Tasarruf, ayarlı eşik |
 |---|---|---|---|
 | Crisp (oran > %30) | 0,563 | %1,7 | %14,5 |
-| Mamdani centroid | 0,761 | %14,6 | %23,5 |
+| Mamdani centroid | 0,761 | %14,5 | %23,5 |
 | Sugeno | 0,772 | %11,6 | %24,0 |
 
 Gazi Üniversitesi, BMT 412 Bulanık Mantık, 2026-2027 Güz dönem projesi.
