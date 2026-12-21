@@ -1,0 +1,16 @@
+[project]
+name = "bulanik-mantik-noshow"
+version = "0.1.0"
+description = "Randevu no-show risk motoru: Mamdani vs Sugeno vs crisp"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "scikit-fuzzy>=0.5",
+  "numpy",
+  "pandas",
+  "matplotlib",
+  "scikit-learn",
+  "networkx",
+  "scipy",
+  "streamlit",
+  "python-docx>=1.2.0",
+]

@@ -1,0 +1,11 @@
+Üyelik,Yöntem,AUC,Tasarruf (%),"Tasarruf, ayarlı eşik (%)",Ayarlı eşikler
+"Onaylı (kesişim 0,17-0,33)",Crisp (oran > %30),0.563,1.655,14.528,0/0/2.5
+"Onaylı (kesişim 0,17-0,33)",Mamdani · centroid,0.761,14.557,23.52,0/20/72.5
+"Onaylı (kesişim 0,17-0,33)",Mamdani · bisector,0.761,13.54,23.393,0/25/75
+"Onaylı (kesişim 0,17-0,33)",Mamdani · MOM,0.74,12.529,23.319,0/12.5/95
+"Onaylı (kesişim 0,17-0,33)",Sugeno (1. derece),0.772,11.552,24.027,0/15/77.5
+"Ruspini (kesişim 0,5)",Crisp (oran > %30),0.563,1.655,14.528,0/0/2.5
+"Ruspini (kesişim 0,5)",Mamdani · centroid,0.766,15.33,23.683,0/20/67.5
+"Ruspini (kesişim 0,5)",Mamdani · bisector,0.766,14.071,23.339,0/20/67.5
+"Ruspini (kesişim 0,5)",Mamdani · MOM,0.743,12.149,23.355,0/10/95
+"Ruspini (kesişim 0,5)",Sugeno (1. derece),0.783,11.253,23.371,0/20/70

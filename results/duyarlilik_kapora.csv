@@ -1,0 +1,67 @@
+Kapora maliyeti (TL),Yöntem,Tasarruf (%)
+50,Crisp (oran > %30),12.62
+50,Mamdani · centroid,16.21
+50,Mamdani · bisector,15.37
+50,Mamdani · MOM,19.55
+50,Sugeno (1. derece),12.93
+50,Herkese kapora,25.6
+75,Crisp (oran > %30),9.88
+75,Mamdani · centroid,15.8
+75,Mamdani · bisector,14.92
+75,Mamdani · MOM,17.79
+75,Sugeno (1. derece),12.58
+75,Herkese kapora,8.39
+100,Crisp (oran > %30),7.14
+100,Mamdani · centroid,15.38
+100,Mamdani · bisector,14.46
+100,Mamdani · MOM,16.04
+100,Sugeno (1. derece),12.24
+100,Herkese kapora,-8.81
+125,Crisp (oran > %30),4.4
+125,Mamdani · centroid,14.97
+125,Mamdani · bisector,14.0
+125,Mamdani · MOM,14.28
+125,Sugeno (1. derece),11.9
+125,Herkese kapora,-26.01
+150,Crisp (oran > %30),1.66
+150,Mamdani · centroid,14.56
+150,Mamdani · bisector,13.54
+150,Mamdani · MOM,12.53
+150,Sugeno (1. derece),11.55
+150,Herkese kapora,-43.21
+175,Crisp (oran > %30),-1.09
+175,Mamdani · centroid,14.14
+175,Mamdani · bisector,13.08
+175,Mamdani · MOM,10.77
+175,Sugeno (1. derece),11.21
+175,Herkese kapora,-60.41
+200,Crisp (oran > %30),-3.83
+200,Mamdani · centroid,13.73
+200,Mamdani · bisector,12.62
+200,Mamdani · MOM,9.02
+200,Sugeno (1. derece),10.86
+200,Herkese kapora,-77.62
+225,Crisp (oran > %30),-6.57
+225,Mamdani · centroid,13.32
+225,Mamdani · bisector,12.16
+225,Mamdani · MOM,7.27
+225,Sugeno (1. derece),10.52
+225,Herkese kapora,-94.82
+250,Crisp (oran > %30),-9.31
+250,Mamdani · centroid,12.91
+250,Mamdani · bisector,11.7
+250,Mamdani · MOM,5.51
+250,Sugeno (1. derece),10.18
+250,Herkese kapora,-112.02
+275,Crisp (oran > %30),-12.05
+275,Mamdani · centroid,12.49
+275,Mamdani · bisector,11.25
+275,Mamdani · MOM,3.76
+275,Sugeno (1. derece),9.83
+275,Herkese kapora,-129.22
+300,Crisp (oran > %30),-14.79
+300,Mamdani · centroid,12.08
+300,Mamdani · bisector,10.79
+300,Mamdani · MOM,2.0
+300,Sugeno (1. derece),9.49
+300,Herkese kapora,-146.42

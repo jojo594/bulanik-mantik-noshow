@@ -1,0 +1,11 @@
+Yöntem,Tür,"Kayıp, sabit eşik (TL)","Tasarruf, sabit eşik (%)",AUC,Brier (kalibre),Ayarlı eşikler,"Kayıp, ayarlı eşik (TL)","Tasarruf, ayarlı eşik (%)"
+Herkese tek hatırlatma,tek tip politika,217998.0,0.0,,,,,
+Herkese çift hatırlatma,tek tip politika,185298.0,15.0,,,,,
+Herkese telefon,tek tip politika,171699.0,21.2,,,,,
+Herkese kapora,tek tip politika,312199.0,-43.2,,,,,
+Kâhin (gerçek olasılığı bilir),tavan,152190.0,30.2,,,,,
+Crisp (oran > %30),puanlayıcı,214390.0,1.7,0.563,0.1638,0/0/2.5,186328.0,14.5
+Mamdani · centroid,puanlayıcı,186263.0,14.6,0.761,0.1383,0/20/72.5,166724.0,23.5
+Mamdani · bisector,puanlayıcı,188481.0,13.5,0.761,0.1397,0/25/75,167002.0,23.4
+Mamdani · MOM,puanlayıcı,190685.0,12.5,0.74,0.1416,0/12.5/95,167162.0,23.3
+Sugeno (1. derece),puanlayıcı,192815.0,11.6,0.772,0.1359,0/15/77.5,165619.0,24.0

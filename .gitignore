@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.dist/
+CLAUDE.md
+rapor/*.docx
+rapor/ekran/
+matlab/sonuclar/
+sunum_kaynak/

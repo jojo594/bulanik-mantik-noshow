@@ -1,0 +1,668 @@
+<title>No-Show Risk Motoru</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a working instrument panel. Inputs left, live verdict pinned right, then the pipeline unrolled top to bottom (rules → aggregation → surface → results). */
+:root {
+  --bg: #F3F5F7;
+  --surface: #FFFFFF;
+  --ink: #14202B;
+  --muted: #5A6774;
+  --line: #D9E0E6;
+  --faint: #EBEFF2;
+  --accent: #2F4FD8;
+  --accent-soft: rgba(47, 79, 216, 0.10);
+  --r-dusuk: #2B9466;
+  --r-orta: #C99312;
+  --r-yuksek: #DD6A26;
+  --r-cok: #C6353A;
+  --font-display: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F151B; --surface: #172029; --ink: #E6ECF1; --muted: #93A1AE; --line: #2A3743; --faint: #1E2933;
+    --accent: #7C93FF; --accent-soft: rgba(124, 147, 255, 0.14);
+    --r-dusuk: #45B884; --r-orta: #E2B13A; --r-yuksek: #F08A4B; --r-cok: #EE5A5E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F151B; --surface: #172029; --ink: #E6ECF1; --muted: #93A1AE; --line: #2A3743; --faint: #1E2933;
+  --accent: #7C93FF; --accent-soft: rgba(124, 147, 255, 0.14);
+  --r-dusuk: #45B884; --r-orta: #E2B13A; --r-yuksek: #F08A4B; --r-cok: #EE5A5E;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 40px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
+h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+p { margin: 0; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.lead { color: var(--muted); max-width: 64ch; font-size: 16px; }
+header { display: grid; gap: 14px; }
+
+/* Pipeline strip */
+.pipe { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.pipe .st { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; display: grid; gap: 2px; min-width: 0; }
+.pipe .st b { font-family: var(--font-mono); font-size: 18px; font-weight: 500; }
+.pipe .st span { font-size: 12px; color: var(--muted); }
+.pipe .ar { align-self: center; color: var(--muted); font-size: 18px; }
+.pipe .st.final { border-color: var(--accent); background: var(--accent-soft); }
+
+/* Presets */
+.presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.presets .lbl { font-size: 13px; color: var(--muted); margin-right: 4px; }
+.chip { font: inherit; font-size: 13px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 10px; min-width: 0; }
+.in-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.in-head h3 { font-size: 15px; font-weight: 500; font-family: var(--font-body); }
+.in-val { font-family: var(--font-mono); font-size: 22px; font-weight: 500; white-space: nowrap; }
+.in-val small { font-size: 12px; color: var(--muted); margin-left: 3px; }
+input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
+svg { display: block; width: 100%; height: auto; }
+.degrees { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.deg { font-family: var(--font-mono); padding: 2px 8px; border-radius: 6px; background: var(--faint); color: var(--muted); }
+.deg.on { background: var(--accent-soft); color: var(--ink); }
+
+/* Verdict */
+.verdict { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); display: grid; gap: 16px; }
+.score { display: flex; align-items: baseline; gap: 10px; }
+.score b { font-family: var(--font-display); font-size: 76px; line-height: 0.9; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.score span { color: var(--muted); font-size: 14px; }
+.action { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; padding: 8px 12px; border-radius: 8px; color: #fff; justify-self: start; }
+.meter { position: relative; height: 10px; border-radius: 5px; overflow: hidden; display: flex; }
+.meter i { display: block; height: 100%; }
+.meter-wrap { display: grid; gap: 4px; }
+.meter-pin { position: relative; height: 12px; }
+.meter-pin::after { content: ""; position: absolute; left: var(--x, 0%); top: 0; width: 2px; height: 12px; background: var(--ink); transform: translateX(-1px); }
+.meter-ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-family: var(--font-mono); position: relative; height: 14px; }
+.meter-ticks span { position: absolute; transform: translateX(-50%); }
+.ctl { display: grid; gap: 4px; }
+.ctl-l { font-size: 11.5px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+#v-table td { font-size: 12.5px; padding-right: 6px; }
+#v-table td:last-child { padding-right: 0; }
+#v-table td.diff { color: var(--accent); font-weight: 600; }
+.seg { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { flex: 1; font: inherit; font-size: 12.5px; padding: 7px 4px; border: 0; background: var(--surface); color: var(--muted); cursor: pointer; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+td, th { padding: 6px 0; border-bottom: 1px solid var(--faint); text-align: left; font-weight: 400; }
+th { color: var(--muted); font-size: 12px; }
+td.n, th.n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+tr.sel td { font-weight: 600; }
+.crisp { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 6px; }
+.crisp .row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.tag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+.note { font-size: 13px; color: var(--muted); }
+
+/* Sections */
+section { display: grid; gap: 16px; }
+.sec-head { display: grid; gap: 6px; max-width: 72ch; }
+.sec-head .eyebrow { color: var(--accent); }
+.rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.rule { display: grid; grid-template-columns: 36px minmax(0, 1fr) 92px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--faint); font-size: 13.5px; }
+.rule .no { font-family: var(--font-mono); color: var(--muted); font-size: 12px; }
+.rule .txt { min-width: 0; }
+.rule .txt .why { display: block; font-size: 12px; color: var(--muted); }
+.rule .bar { height: 8px; background: var(--faint); border-radius: 4px; position: relative; overflow: hidden; }
+.rule .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+.rule .w { font-family: var(--font-mono); font-size: 12px; text-align: right; margin-top: 2px; color: var(--muted); }
+.rule.off { opacity: 0.38; }
+.rule.off.hide { display: none; }
+.res-to { font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 13px; color: var(--muted); }
+.toolbar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+select { font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+
+.surfaces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.surf { display: grid; gap: 8px; }
+.surf h3 { font-size: 15px; font-family: var(--font-body); font-weight: 600; }
+.plot { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 22px; }
+.plot canvas { width: 100%; aspect-ratio: 4 / 3; border-radius: 6px; display: block; grid-column: 2; grid-row: 1; image-rendering: auto; }
+.plot .yl { grid-column: 1; grid-row: 1; position: relative; font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+.plot .xl { grid-column: 2; grid-row: 2; position: relative; font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+.plot .yl span { position: absolute; right: 6px; transform: translateY(-50%); }
+.plot .xl span { position: absolute; top: 4px; transform: translateX(-50%); }
+.axis-t { font-size: 12px; color: var(--muted); }
+.legend { display: grid; gap: 4px; max-width: 420px; }
+.legend .grad { height: 10px; border-radius: 5px; }
+.legend .ticks { position: relative; height: 14px; font-size: 11px; font-family: var(--font-mono); color: var(--muted); }
+.legend .ticks span { position: absolute; transform: translateX(-50%); }
+
+.results { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.hbar { display: grid; grid-template-columns: 190px minmax(0, 1fr) 64px; gap: 10px; align-items: center; padding: 7px 0; font-size: 13.5px; border-bottom: 1px solid var(--faint); }
+.hbar .track { position: relative; height: 18px; }
+.hbar .track .zero { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--muted); }
+.hbar .track i { position: absolute; top: 0; height: 100%; border-radius: 3px; }
+.hbar .v { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.hbar .track .telref { position: absolute; top: -6px; bottom: -6px; width: 0; border-left: 1.5px dashed var(--ink); opacity: 0.45; }
+.hbar .track.axis { height: 14px; font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+.hbar .track.axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.hbar .v b { font-weight: 600; }
+.res-grp { font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 14px 0 2px; }
+.res-key { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); padding-bottom: 4px; }
+.res-key span { display: inline-flex; align-items: center; gap: 6px; }
+.res-key i { display: inline-block; width: 14px; height: 8px; border-radius: 2px; }
+.res-key i.dash { height: 12px; width: 0; border-left: 1.5px dashed var(--ink); opacity: 0.6; border-radius: 0; }
+.assump { display: grid; gap: 10px; font-size: 13.5px; }
+.assump table td { padding: 5px 0; }
+footer { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 4px; }
+
+@media (max-width: 960px) {
+  .main { grid-template-columns: minmax(0, 1fr); }
+  .verdict { position: static; }
+  .rules { grid-template-columns: minmax(0, 1fr); }
+  .results { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .inputs, .surfaces { grid-template-columns: minmax(0, 1fr); }
+  .pipe .ar { display: none; }
+  .hbar { grid-template-columns: 120px minmax(0, 1fr) 54px; font-size: 12.5px; }
+  .score b { font-size: 60px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rule .bar i, .hbar .track i { transition: width 160ms ease; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Bulanık Mantık · Dönem Projesi · Gazi Üniversitesi, 2026 Güz</div>
+    <h1>No-Show Risk Motoru</h1>
+    <p class="lead">Bir salon randevusunun gelmeme riskini dört bilgiden 0–100 arası bir puana çeviren bulanık çıkarım sistemi. Kaydırıcıları oynatın: bulanıklaştırmadan aksiyona kadar her adım canlı yeniden hesaplanır.</p>
+  </header>
+
+  <div class="pipe" id="pipe" aria-label="Çıkarım hattı">
+    <div class="st"><b>4</b><span>girdi</span></div><div class="ar">→</div>
+    <div class="st"><b id="p-fuzzy">0</b><span>aktif küme / 12</span></div><div class="ar">→</div>
+    <div class="st"><b id="p-rules">0</b><span>ateşlenen kural / 25</span></div><div class="ar">→</div>
+    <div class="st"><b id="p-sets">0</b><span>kırpılmış çıkış kümesi</span></div><div class="ar">→</div>
+    <div class="st"><b id="p-score">0</b><span id="p-method">risk puanı</span></div><div class="ar">→</div>
+    <div class="st final"><b id="p-action" style="font-family:var(--font-body);font-size:15px;font-weight:600">—</b><span>aksiyon</span></div>
+  </div>
+
+  <div class="presets" id="presets"><span class="lbl">Örnek müşteriler:</span></div>
+
+  <div class="main">
+    <section style="gap:12px">
+      <div class="sec-head">
+        <div class="eyebrow">Adım 1 · Bulanıklaştırma</div>
+        <h2>Her değer birden fazla kümeye kısmen aittir</h2>
+      </div>
+      <div class="inputs" id="inputs"></div>
+    </section>
+
+    <aside class="card verdict" aria-live="polite">
+      <div class="eyebrow">Bu randevu için</div>
+      <div class="score"><b id="v-score">0</b><span>/ 100 risk</span></div>
+      <div class="action" id="v-action">—</div>
+      <div class="meter-wrap">
+        <div class="meter-pin" id="v-pin"></div>
+        <div class="meter" id="v-meter"></div>
+        <div class="meter-ticks" id="v-ticks"></div>
+      </div>
+      <div class="ctl">
+        <span class="ctl-l">Yöntem</span>
+        <div class="seg" id="v-method" role="group" aria-label="Yöntem">
+          <button type="button" id="m-centroid" data-m="centroid" aria-pressed="true">Centroid</button>
+          <button type="button" id="m-bisector" data-m="bisector" aria-pressed="false">Bisector</button>
+          <button type="button" id="m-mom" data-m="mom" aria-pressed="false">MOM</button>
+          <button type="button" id="m-sugeno" data-m="sugeno" aria-pressed="false">Sugeno</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <span class="ctl-l">Eşik</span>
+        <div class="seg" id="v-esik" role="group" aria-label="Eşik türü">
+          <button type="button" id="e-sabit" data-e="sabit" aria-pressed="true">Sabit 30/55/75</button>
+          <button type="button" id="e-ayarli" data-e="ayarli" aria-pressed="false">Veriden ayarlı</button>
+        </div>
+      </div>
+      <p class="note" id="v-esik-note"></p>
+      <table>
+        <thead><tr><th>Yöntem</th><th class="n">Puan</th><th>Sabit eşik</th><th>Ayarlı eşik</th></tr></thead>
+        <tbody id="v-table"></tbody>
+      </table>
+      <div class="crisp">
+        <div class="row"><span class="eyebrow">Crisp kural: oran &gt; %30 ise riskli</span></div>
+        <div class="row"><span id="c-verdict" class="tag">—</span><span class="mono" id="c-score">—</span></div>
+        <p class="note" id="c-note"></p>
+      </div>
+    </aside>
+  </div>
+
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Adım 2 · Kural tabanı</div>
+      <h2>25 kural aynı anda çalışır, her biri kendi gücüyle</h2>
+      <p class="lead">Bir kuralın gücü, koşullarındaki üyelik derecelerinin en küçüğüdür (VE = min). Güç sıfırsa kural sonuca hiç katılmaz.</p>
+    </div>
+    <div class="toolbar"><label><input type="checkbox" id="only-fired"> Yalnız ateşlenen kuralları göster</label></div>
+    <div class="rules" id="rules"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Adım 3 · Birleştirme ve durulaştırma</div>
+      <h2>Kırpılan kümeler tek bir şekilde birleşir, şekil tek bir sayıya iner</h2>
+      <p class="lead">Her çıkış kümesi, onu hedefleyen en güçlü kuralın seviyesinde kırpılır. Kırpılmış kümelerin birleşimi (max) aşağıdaki koyu çizgidir. Üç durulaştırma yöntemi bu şekilden üç farklı sayı okur.</p>
+    </div>
+    <div class="card"><svg id="agg" viewBox="0 0 660 252" role="img" aria-label="Birleşik çıkış kümesi ve durulaştırma noktaları"></svg></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Adım 4 · Kontrol yüzeyi</div>
+      <h2>Bulanık sistem kademeli, crisp kural tek bir duvar</h2>
+      <p class="lead">İki girdiyi bütün aralığı boyunca tarayıp her noktanın risk puanını boyadık. Diğer iki girdi kaydırıcılardaki değerlerde sabit. Artı işareti şu anki müşteri.</p>
+    </div>
+    <div class="toolbar">
+      <label for="surf-y">Dikey eksen:</label>
+      <select id="surf-y">
+        <option value="yanit">Hatırlatmaya yanıt süresi</option>
+        <option value="gun">Kaç gün önceden alındı</option>
+        <option value="ziyaret">Önceki ziyaret sayısı</option>
+      </select>
+      <span>Yatay eksen: geçmiş gelmeme oranı (%)</span>
+    </div>
+    <div class="surfaces">
+      <div class="surf"><h3>Bulanık (Mamdani · centroid)</h3><div class="plot"><div class="yl" id="yl1"></div><canvas id="cv-fuzzy" width="200" height="150" aria-label="Bulanık kontrol yüzeyi"></canvas><div class="xl" id="xl1"></div></div></div>
+      <div class="surf"><h3>Crisp (oran &gt; %30)</h3><div class="plot"><div class="yl" id="yl2"></div><canvas id="cv-crisp" width="200" height="150" aria-label="Crisp kontrol yüzeyi"></canvas><div class="xl" id="xl2"></div></div></div>
+    </div>
+    <div class="legend">
+      <div class="grad" id="legend-grad"></div>
+      <div class="ticks"><span style="left:0;transform:none">0</span><span style="left:30%">30</span><span style="left:55%">55</span><span style="left:75%">75</span><span style="right:0;left:auto;transform:none">100</span></div>
+      <span class="axis-t">Risk puanı</span>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Adım 5 · Değerlendirme</div>
+      <h2>Bulanık sistem crisp kuralı iki eşikte de geçiyor; herkesi aramayı yalnız ayarlı eşikle geçiyor</h2>
+      <p class="lead">5.000 sentetik randevu (gelmeme oranı %21,1) üretildi, %30'u teste ayrıldı. Kayıp = boş kalan koltuğun ücreti + alınan önlemin maliyeti. Referans: herkese tek hatırlatma, 217.998 TL. Ayarlı eşikler yalnız eğitim kümesinde bulundu, burada görmediği test kümesinde ölçülüyor.</p>
+    </div>
+    <div class="results">
+      <div class="card" id="res-bars" style="gap:0"></div>
+      <div class="card assump">
+        <h3 style="font-size:15px;font-family:var(--font-body);font-weight:600">Varsayımlar</h3>
+        <table>
+          <thead><tr><th>Aksiyon</th><th class="n">Gelmemeyi azaltır</th><th class="n">Maliyet</th></tr></thead>
+          <tbody>
+            <tr><td>Tek hatırlatma</td><td class="n">–</td><td class="n">0 TL</td></tr>
+            <tr><td>Çift hatırlatma</td><td class="n">%15</td><td class="n">0 TL</td></tr>
+            <tr><td>Telefonla teyit</td><td class="n">%35</td><td class="n">20 TL</td></tr>
+            <tr><td>Kapora / yedek</td><td class="n">%60</td><td class="n">150 TL</td></tr>
+          </tbody>
+        </table>
+        <p class="note">Kaporanın maliyeti müşteri kaybından gelir: istenenlerin ~%5'i salonu bırakır, bir müşterinin değeri ~3.000 TL. Bu sayılar tahmindir; raporda duyarlılık analiziyle sınanacak.</p>
+        <p class="note">AUC (riskliyi ayırma gücü): crisp 0,563 · Mamdani centroid 0,761 · Sugeno 0,772.</p>
+        <p class="note">Telefonun bedeli 20 TL varsayıldığı için "herkese telefon" güçlü bir rakip. Bedel 40 TL olsa bu politika yaklaşık %8'e düşer ve kimi arayacağını seçmek çok daha değerli hale gelir.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Tarayıcıdaki motor, projenin Python kodundaki üyelik fonksiyonlarını, 25 kuralı ve Sugeno katsayılarını aynen kullanır; 8 kontrol noktasında fark 0,00001'in altında.</span>
+    <span>Sentetik veri, SEED = 42 · sonuçlar 16 Kasım 2026 · Görkem Boyacıoğlu</span>
+  </footer>
+</div>
+
+<script src="engine.js"></script>
+<script>
+(function () {
+  const F = window.Fuzzy;
+  const $ = id => document.getElementById(id);
+  const fmt = (x, d = 0) => x.toFixed(d).replace('.', ',');
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const RISK_TOKEN = { dusuk: '--r-dusuk', orta: '--r-orta', yuksek: '--r-yuksek', cok_yuksek: '--r-cok' };
+  const ACTION_TOKEN = ['--r-dusuk', '--r-orta', '--r-yuksek', '--r-cok'];
+  const METHOD_LABEL = { centroid: 'Mamdani · centroid', bisector: 'Mamdani · bisector', mom: 'Mamdani · MOM', sugeno: 'Sugeno (1. derece)' };
+  const VAR_SHORT = { oran: 'oran', gun: 'gün', yanit: 'yanıt', ziyaret: 'ziyaret' };
+  const RISK_LABEL = { dusuk: 'düşük', orta: 'orta', yuksek: 'yüksek', cok_yuksek: 'çok yüksek' };
+
+  const state = { oran: 35, gun: 20, yanit: 20, ziyaret: 1, method: 'centroid', esik: 'sabit', only: false, surfY: 'yanit' };
+  const curT = () => F.esik(state.esik, state.method);
+
+  const PRESETS = [
+    { ad: 'Ayşe: örnek', v: { oran: 35, gun: 20, yanit: 20, ziyaret: 1 } },
+    { ad: 'Sadık, hep gelen', v: { oran: 5, gun: 1, yanit: 1, ziyaret: 15 } },
+    { ad: 'Sessiz yeni müşteri', v: { oran: 0, gun: 30, yanit: 48, ziyaret: 0 } },
+    { ad: 'Kötü geçmiş, hızlı teyit', v: { oran: 65, gun: 3, yanit: 2, ziyaret: 12 } },
+    { ad: 'Oran %29', v: { oran: 29, gun: 8, yanit: 10, ziyaret: 6 } },
+    { ad: 'Oran %31', v: { oran: 31, gun: 8, yanit: 10, ziyaret: 6 } },
+  ];
+
+  try { const s = JSON.parse(localStorage.getItem('noshow-state') || 'null'); if (s) Object.assign(state, s); } catch (e) {}
+  const save = () => { try { localStorage.setItem('noshow-state', JSON.stringify(state)); } catch (e) {} };
+
+  /* ---------- presets ---------- */
+  const presetBox = $('presets');
+  PRESETS.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.id = 'preset-' + i; b.textContent = p.ad;
+    b.addEventListener('click', () => { Object.assign(state, p.v); syncSliders(); update(true); });
+    presetBox.appendChild(b);
+  });
+
+  /* ---------- input cards ---------- */
+  const inputBox = $('inputs');
+  const svgNS = 'http://www.w3.org/2000/svg';
+  F.VARS.forEach(v => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML =
+      `<div class="in-head"><h3><label for="sl-${v.ad}">${v.etiket}</label></h3><div class="in-val" id="val-${v.ad}"></div></div>` +
+      `<input type="range" id="sl-${v.ad}" min="${v.min}" max="${v.max}" step="${v.adim}">` +
+      `<svg id="mf-${v.ad}" viewBox="0 0 320 104" role="img" aria-label="${v.etiket} üyelik fonksiyonları"></svg>` +
+      `<div class="degrees" id="deg-${v.ad}"></div>`;
+    inputBox.appendChild(card);
+    $('sl-' + v.ad).addEventListener('input', e => { state[v.ad] = parseFloat(e.target.value); update(false); });
+  });
+  function syncSliders() { F.VARS.forEach(v => { $('sl-' + v.ad).value = state[v.ad]; }); }
+
+  const X0 = 10, X1 = 310, Y0 = 18, Y1 = 78;
+  function drawMF(v, mu) {
+    const sx = x => X0 + (x - v.min) / (v.max - v.min) * (X1 - X0);
+    const sy = m => Y1 - m * (Y1 - Y0);
+    const accent = css('--accent'), muted = css('--muted'), line = css('--line'), ink = css('--ink');
+    let s = `<line x1="${X0}" x2="${X1}" y1="${Y1}" y2="${Y1}" stroke="${line}"/>`;
+    v.kumeler.forEach(k => {
+      const p = k.p, pts = p.length === 3 ? [[p[0], 0], [p[1], 1], [p[2], 0]] : [[p[0], p[0] === p[1] ? 1 : 0], [p[1], 1], [p[2], 1], [p[3], p[2] === p[3] ? 1 : 0]];
+      const m = mu[k.ad], on = m > 0;
+      const d = pts.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(' ');
+      const fillPts = `${sx(pts[0][0]).toFixed(1)},${Y1} ${d} ${sx(pts[pts.length - 1][0]).toFixed(1)},${Y1}`;
+      s += `<polygon points="${fillPts}" fill="${accent}" fill-opacity="${on ? 0.06 + 0.22 * m : 0}" stroke="none"/>`;
+      s += `<polyline points="${d}" fill="none" stroke="${on ? accent : muted}" stroke-width="${on ? 2 : 1.2}" stroke-opacity="${on ? 1 : 0.55}"/>`;
+      const peak = p.length === 3 ? p[1] : (p[1] + p[2]) / 2;
+      const anchor = peak <= v.min + (v.max - v.min) * 0.06 ? 'start' : peak >= v.max - (v.max - v.min) * 0.06 ? 'end' : 'middle';
+      s += `<text x="${sx(peak).toFixed(1)}" y="${Y0 - 6}" font-size="11" text-anchor="${anchor}" fill="${on ? ink : muted}" font-weight="${on ? 600 : 400}" font-family="IBM Plex Sans, system-ui, sans-serif">${k.etiket}</text>`;
+    });
+    const xv = sx(state[v.ad]);
+    s += `<line x1="${xv}" x2="${xv}" y1="${Y0 - 2}" y2="${Y1}" stroke="${ink}" stroke-width="1.5"/>`;
+    v.kumeler.forEach(k => { const m = mu[k.ad]; if (m > 0) s += `<circle cx="${xv}" cy="${sy(m)}" r="3.5" fill="${accent}" stroke="${css('--surface')}" stroke-width="1.5"/>`; });
+    const ticks = v.ad === 'oran' ? [0, 25, 50, 75, 100] : v.ad === 'gun' ? [0, 5, 10, 15, 20, 25, 30] : v.ad === 'yanit' ? [0, 6, 12, 24, 36, 48] : [0, 5, 10, 15, 20];
+    ticks.forEach((t, i) => {
+      const a = i === 0 ? 'start' : i === ticks.length - 1 ? 'end' : 'middle';
+      s += `<text x="${sx(t)}" y="${Y1 + 15}" font-size="10.5" text-anchor="${a}" fill="${muted}" font-family="IBM Plex Mono, monospace">${t}</text>`;
+    });
+    if (v.ad === 'yanit') s += `<text x="${X1}" y="${Y1 + 27}" font-size="10" text-anchor="end" fill="${muted}" font-family="IBM Plex Sans, system-ui, sans-serif">48 = yanıt yok</text>`;
+    $('mf-' + v.ad).innerHTML = s;
+
+    const val = state[v.ad];
+    const unit = v.ad === 'oran' ? '%' : v.birim;
+    $('val-' + v.ad).innerHTML = v.ad === 'yanit' && val >= 48 ? 'yanıt yok' : (v.ad === 'oran' ? `%${fmt(val)}` : `${fmt(val, v.adim < 1 && val % 1 ? 1 : 0)}<small>${unit}</small>`);
+    $('deg-' + v.ad).innerHTML = v.kumeler.map(k => `<span class="deg${mu[k.ad] > 0 ? ' on' : ''}">${k.etiket} ${fmt(mu[k.ad], 2)}</span>`).join('');
+  }
+
+  /* ---------- rules ---------- */
+  const rulesBox = $('rules');
+  F.KURALLAR.forEach((k, i) => {
+    const conds = Object.entries(k.kosul).map(([d, c]) => {
+      const v = F.VARS.find(x => x.ad === d);
+      return `${VAR_SHORT[d]} <b>${v.kumeler.find(z => z.ad === c).etiket}</b>`;
+    }).join(' VE ');
+    const row = document.createElement('div');
+    row.className = 'rule'; row.id = 'rule-' + i;
+    row.innerHTML = `<span class="no">R${i + 1}</span><span class="txt">${conds} → <span class="res-to" style="color:var(${RISK_TOKEN[k.sonuc]})">${RISK_LABEL[k.sonuc]}</span><span class="why">${k.aciklama}</span></span>` +
+      `<span><span class="bar"><i id="rb-${i}" style="background:var(${RISK_TOKEN[k.sonuc]})"></i></span><div class="w" id="rw-${i}"></div></span>`;
+    rulesBox.appendChild(row);
+  });
+  $('only-fired').addEventListener('change', e => { state.only = e.target.checked; update(false); });
+
+  /* ---------- aggregation chart ---------- */
+  function drawAgg(r) {
+    const L = 44, R = 636, T = 26, B = 176;
+    const sx = x => L + x / 100 * (R - L), sy = m => B - m * (B - T);
+    const ink = css('--ink'), muted = css('--muted'), line = css('--line'), faint = css('--faint'), accent = css('--accent');
+    let s = '';
+    [0, 0.5, 1].forEach(m => { s += `<line x1="${L}" x2="${R}" y1="${sy(m)}" y2="${sy(m)}" stroke="${faint}"/><text x="${L - 8}" y="${sy(m) + 4}" font-size="11" text-anchor="end" fill="${muted}" font-family="IBM Plex Mono, monospace">${fmt(m, 1)}</text>`; });
+    F.RISK.kumeler.forEach(k => {
+      const col = css(RISK_TOKEN[k.ad]), mf = F.RISK_MF[k.ad], h = r.kirpik[k.ad] || 0;
+      const outline = F.EVREN.map((x, i) => `${sx(x).toFixed(1)},${sy(mf[i]).toFixed(1)}`).join(' ');
+      s += `<polyline points="${outline}" fill="none" stroke="${col}" stroke-width="1" stroke-dasharray="3 3" stroke-opacity="0.8"/>`;
+      if (h > 0) {
+        const clip = F.EVREN.map((x, i) => `${sx(x).toFixed(1)},${sy(Math.min(h, mf[i])).toFixed(1)}`).join(' ');
+        s += `<polygon points="${sx(0)},${B} ${clip} ${sx(100)},${B}" fill="${col}" fill-opacity="0.28"/>`;
+      }
+      const p = k.p, peak = p.length === 3 ? p[1] : (p[1] + p[2]) / 2;
+      s += `<text x="${sx(peak)}" y="${T - 10}" font-size="11.5" text-anchor="middle" fill="${col}" font-weight="600" font-family="IBM Plex Sans, system-ui, sans-serif">${k.etiket}${h > 0 ? ' · ' + fmt(h, 2) : ''}</text>`;
+    });
+    const agg = F.EVREN.map((x, i) => `${sx(x).toFixed(1)},${sy(r.birlesik[i]).toFixed(1)}`).join(' ');
+    s += `<polyline points="${agg}" fill="none" stroke="${ink}" stroke-width="2.25" stroke-linejoin="round"/>`;
+    s += `<line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="${line}"/>`;
+    // action band strip
+    const edges = [0, ...curT(), 100];
+    const KISA = ['Tek hatırlatma', 'Çift hatırlatma', 'Telefon', 'Kapora'];
+    for (let i = 0; i < 4; i++) {
+      const a = edges[i], b = edges[i + 1], w = sx(b) - sx(a);
+      if (w <= 0) continue;
+      s += `<rect x="${sx(a)}" y="${B + 8}" width="${Math.max(w - 1, 1)}" height="6" rx="2" fill="${css(ACTION_TOKEN[i])}" fill-opacity="0.55"/>`;
+      const lbl = w > 120 ? F.AKSIYONLAR[i][1] : KISA[i];
+      if (w > 48) s += `<text x="${(sx(a) + sx(b)) / 2}" y="${B + 30}" font-size="11" text-anchor="middle" fill="${muted}" font-family="IBM Plex Sans, system-ui, sans-serif">${lbl}</text>`;
+    }
+    [...new Set(edges)].forEach(t => { s += `<text x="${sx(t)}" y="${B + 46}" font-size="10.5" text-anchor="${t === 0 ? 'start' : t === 100 ? 'end' : 'middle'}" fill="${muted}" font-family="IBM Plex Mono, monospace">${fmt(t, t % 1 ? 1 : 0)}</text>`; });
+    s += `<text x="${R}" y="${B + 64}" font-size="10.5" text-anchor="end" fill="${muted}" font-family="IBM Plex Sans, system-ui, sans-serif">eşik: ${state.esik === 'ayarli' ? 'veriden ayarlı' : 'sabit 30/55/75'}</text>`;
+    // defuzz markers
+    const marks = [['centroid', 'centroid', ''], ['bisector', 'bisector', '5 3'], ['mom', 'MOM', '1.5 3']];
+    const sorted = marks.map(m => [...m, r.puan[m[0]]]).sort((a, b) => a[3] - b[3]);
+    sorted.forEach((m, j) => {
+      const x = sx(m[3]), sel = state.method === m[0];
+      s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${B}" stroke="${sel ? accent : ink}" stroke-width="${sel ? 2 : 1.2}" stroke-dasharray="${m[2]}"/>`;
+      const ly = B - 10 - j * 15;
+      const anchor = m[3] > 80 ? 'end' : 'start', dx = anchor === 'end' ? -5 : 5;
+      s += `<text x="${x + dx}" y="${ly}" font-size="11.5" text-anchor="${anchor}" fill="${sel ? accent : ink}" font-weight="${sel ? 600 : 400}" font-family="IBM Plex Sans, system-ui, sans-serif" paint-order="stroke" stroke="${css('--surface')}" stroke-width="3">${m[1]} ${fmt(m[3], 1)}</text>`;
+    });
+    $('agg').innerHTML = s;
+  }
+
+  /* ---------- surfaces ---------- */
+  function riskColor(t) {
+    const stops = [[0, css('--r-dusuk')], [30, css('--r-dusuk')], [45, css('--r-orta')], [65, css('--r-yuksek')], [85, css('--r-cok')], [100, css('--r-cok')]];
+    const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    for (let i = 1; i < stops.length; i++) {
+      if (t <= stops[i][0]) {
+        const [a, ca] = stops[i - 1], [b, cb] = stops[i], f = b === a ? 0 : (t - a) / (b - a);
+        const A = hex(ca), Bc = hex(cb);
+        return A.map((v, j) => Math.round(v + (Bc[j] - v) * f));
+      }
+    }
+    return hex(stops[stops.length - 1][1]);
+  }
+  let surfTimer = null, surfKey = '';
+  function scheduleSurface() {
+    const yv = F.VARS.find(v => v.ad === state.surfY);
+    const fixed = F.VARS.filter(v => v.ad !== 'oran' && v.ad !== state.surfY).map(v => state[v.ad]).join(',');
+    const key = state.surfY + '|' + fixed + '|' + document.documentElement.getAttribute('data-theme') + matchMedia('(prefers-color-scheme: dark)').matches;
+    drawCross(yv);
+    if (key === surfKey) return;
+    clearTimeout(surfTimer);
+    surfTimer = setTimeout(() => { surfKey = key; drawSurface(yv); drawCross(yv); }, 60);
+  }
+  const NX = 100, NY = 75;
+  let cacheF = null, cacheC = null;
+  function drawSurface(yv) {
+    const imgF = new ImageData(NX, NY), imgC = new ImageData(NX, NY);
+    for (let j = 0; j < NY; j++) {
+      const yval = yv.max - (j + 0.5) / NY * (yv.max - yv.min);
+      for (let i = 0; i < NX; i++) {
+        const oran = (i + 0.5) / NX * 100;
+        const g = { oran, gun: state.gun, yanit: state.yanit, ziyaret: state.ziyaret };
+        g[yv.ad] = yval;
+        const r = F.cikar(g).puan.centroid;
+        const cf = riskColor(r), cc = riskColor(oran > 30 ? 100 : 0);
+        const o = (j * NX + i) * 4;
+        imgF.data.set([...cf, 255], o); imgC.data.set([...cc, 255], o);
+      }
+    }
+    cacheF = imgF; cacheC = imgC;
+  }
+  function paint(cv, img, yv, isFuzzy) {
+    const ctx = cv.getContext('2d');
+    const W = cv.width = 400, H = cv.height = 300;
+    const tmp = document.createElement('canvas'); tmp.width = NX; tmp.height = NY;
+    tmp.getContext('2d').putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(tmp, 0, 0, W, H);
+    // cross
+    const x = state.oran / 100 * W, y = (1 - (state[yv.ad] - yv.min) / (yv.max - yv.min)) * H;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.lineTo(x + 10, y); ctx.moveTo(x, y - 10); ctx.lineTo(x, y + 10); ctx.stroke();
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y); ctx.moveTo(x, y - 9); ctx.lineTo(x, y + 9); ctx.stroke();
+  }
+  function drawCross(yv) {
+    if (!cacheF) return;
+    paint($('cv-fuzzy'), cacheF, yv, true);
+    paint($('cv-crisp'), cacheC, yv, false);
+    const yt = yv.ad === 'oran' ? [] : yv.ad === 'gun' ? [30, 20, 10, 0] : yv.ad === 'yanit' ? [48, 36, 24, 12, 0] : [20, 15, 10, 5, 0];
+    const yl = yt.map(t => `<span style="top:${(1 - (t - yv.min) / (yv.max - yv.min)) * 100}%">${t}</span>`).join('');
+    const xl = [0, 25, 50, 75, 100].map((t, i) => `<span style="left:${t}%;${i === 0 ? 'transform:none' : i === 4 ? 'transform:translateX(-100%)' : ''}">${t}</span>`).join('');
+    ['yl1', 'yl2'].forEach(id => $(id).innerHTML = yl);
+    ['xl1', 'xl2'].forEach(id => $(id).innerHTML = xl);
+  }
+  $('surf-y').addEventListener('change', e => { state.surfY = e.target.value; update(false); });
+
+  /* ---------- results bars ---------- */
+  // run_all.py çıktısı (results/karsilastirma.csv), tohum 42, test n = 1.500
+  const RES = [
+    { grup: 'Tek tip politikalar' },
+    { ad: 'Herkese tek hatırlatma', sabit: 0.0 },
+    { ad: 'Herkese çift hatırlatma', sabit: 15.0 },
+    { ad: 'Herkese telefon', sabit: 21.2, ref: true },
+    { ad: 'Herkese kapora', sabit: -43.2 },
+    { grup: 'Puanlayıcılar · sabit eşik → ayarlı eşik' },
+    { ad: 'Crisp (oran > %30)', sabit: 1.7, ayarli: 14.5 },
+    { ad: 'Mamdani · centroid', sabit: 14.6, ayarli: 23.5 },
+    { ad: 'Mamdani · bisector', sabit: 13.5, ayarli: 23.4 },
+    { ad: 'Mamdani · MOM', sabit: 12.5, ayarli: 23.3 },
+    { ad: 'Sugeno (1. derece)', sabit: 11.6, ayarli: 24.0 },
+    { grup: 'Tavan' },
+    { ad: 'Kâhin (gerçek olasılığı bilir)', sabit: 30.2 },
+  ];
+  function drawResults() {
+    const lo = -45, hi = 32, pos = v => (v - lo) / (hi - lo) * 100;
+    const z = pos(0), tel = pos(21.2);
+    const bar = (v, col, top, hgt) => {
+      const left = v < 0 ? pos(v) : z, w = Math.abs(pos(v) - z);
+      return `<i style="left:${left}%;width:${w}%;background:${col};top:${top}px;height:${hgt}px"></i>`;
+    };
+    let h = `<div class="res-key"><span><i style="background:var(--muted)"></i>Sabit eşik (30/55/75)</span><span><i style="background:var(--accent)"></i>Veriden ayarlı eşik</span><span><i class="dash"></i>Herkese telefon</span></div>`;
+    RES.forEach(r => {
+      if (r.grup) { h += `<div class="res-grp">${r.grup}</div>`; return; }
+      const iki = r.ayarli !== undefined;
+      const col1 = r.sabit < 0 ? 'var(--r-cok)' : iki ? 'var(--muted)' : (r.ad.startsWith('Kâhin') ? 'var(--ink)' : 'var(--muted)');
+      const track = iki
+        ? bar(r.sabit, col1, 0, 8) + bar(r.ayarli, 'var(--accent)', 10, 8)
+        : bar(r.sabit, col1, 4, 10);
+      const val = iki
+        ? `<span class="v">${fmt(r.sabit, 1)}<br><b style="color:var(--accent)">${fmt(r.ayarli, 1)}</b></span>`
+        : `<span class="v">${r.sabit > 0 ? '' : ''}${fmt(r.sabit, 1)}</span>`;
+      h += `<div class="hbar"><span>${r.ad}</span>` +
+        `<span class="track"><span class="zero" style="left:${z}%"></span><span class="telref" style="left:${tel}%"></span>${track}</span>${val}</div>`;
+    });
+    h += `<div class="hbar" style="border:0;padding-top:4px"><span></span><span class="track axis"><span style="left:${pos(-40)}%">−40</span><span style="left:${pos(-20)}%">−20</span><span style="left:${z}%">0</span><span style="left:${pos(20)}%">20</span><span style="left:${pos(30)}%">30 %</span></span><span></span></div>`;
+    $('res-bars').innerHTML = h;
+  }
+
+  /* ---------- verdict ---------- */
+  function drawMeter() {
+    const T = curT(), edges = [0, ...T, 100];
+    $('v-meter').innerHTML = [0, 1, 2, 3].map(i => `<i style="width:${edges[i + 1] - edges[i]}%;background:var(${ACTION_TOKEN[i]})"></i>`).join('');
+    $('v-ticks').innerHTML = [...new Set(edges)].map(t => `<span style="left:${t}%;${t === 0 ? 'transform:none' : t === 100 ? 'transform:translateX(-100%)' : ''}">${fmt(t, t % 1 ? 1 : 0)}</span>`).join('');
+  }
+  function drawLegend() {
+    $('legend-grad').style.background = `linear-gradient(90deg, ${[0, 30, 45, 55, 65, 75, 85, 100].map(t => `rgb(${riskColor(t).join(',')}) ${t}%`).join(', ')})`;
+  }
+
+  function update(fromPreset) {
+    const r = F.cikar(state);
+    F.VARS.forEach(v => drawMF(v, r.mu[v.ad]));
+
+    // pipeline
+    const activeSets = F.VARS.reduce((n, v) => n + v.kumeler.filter(k => r.mu[v.ad][k.ad] > 0).length, 0);
+    const fired = r.w.filter(w => w > 0).length;
+    const score = r.puan[state.method];
+    const act = F.aksiyon(score, curT()), ai = F.AKSIYONLAR.indexOf(act);
+    $('p-fuzzy').textContent = activeSets;
+    $('p-rules').textContent = fired;
+    $('p-sets').textContent = Object.values(r.kirpik).filter(h => h > 0).length;
+    $('p-score').textContent = fmt(score, 0);
+    $('p-method').textContent = 'risk · ' + (state.method === 'sugeno' ? 'Sugeno' : state.method === 'mom' ? 'MOM' : state.method);
+    $('p-action').textContent = act[1];
+
+    // verdict
+    $('v-score').textContent = fmt(score, 0);
+    $('v-score').style.color = `var(${ACTION_TOKEN[ai]})`;
+    const va = $('v-action'); va.textContent = act[1]; va.style.background = `var(${ACTION_TOKEN[ai]})`;
+    $('v-pin').style.setProperty('--x', Math.min(99.5, Math.max(0.5, score)) + '%');
+    document.querySelectorAll('#v-method button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === state.method)));
+    document.querySelectorAll('#v-esik button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.e === state.esik)));
+    const Ta = F.esik('ayarli', state.method);
+    $('v-esik-note').textContent = state.esik === 'ayarli'
+      ? `Bu yöntem için eğitim verisinden bulunan eşikler: ${Ta.map(t => fmt(t, t % 1 ? 1 : 0)).join(' / ')}. Çift hatırlatma bedava varsayıldığı için tek hatırlatma hiç seçilmiyor.`
+      : 'Plan aşamasında elle seçilen eşikler. Maliyet hesabına dayanmıyor.';
+    $('v-table').innerHTML = ['centroid', 'bisector', 'mom', 'sugeno'].map(m => {
+      const a1 = F.aksiyon(r.puan[m], F.esik('sabit', m)), a2 = F.aksiyon(r.puan[m], F.esik('ayarli', m));
+      const d = a1 !== a2 ? ' class="diff"' : '';
+      return `<tr class="${m === state.method ? 'sel' : ''}"><td>${METHOD_LABEL[m]}</td><td class="n">${fmt(r.puan[m], 1)}</td><td>${a1[1]}</td><td${d}>${a2[1]}</td></tr>`;
+    }).join('');
+    const risky = state.oran > 30;
+    const cv = $('c-verdict');
+    cv.textContent = risky ? 'Riskli' : 'Güvenli';
+    cv.style.background = risky ? 'var(--r-cok)' : 'var(--r-dusuk)'; cv.style.color = '#fff';
+    const cAct = F.aksiyon(r.puan.crisp, F.esik(state.esik, 'crisp')), crispAct = F.AKSIYONLAR.indexOf(cAct);
+    $('c-score').textContent = `puan ${r.puan.crisp} → ${cAct[1].toLowerCase()}`;
+    $('c-note').textContent = crispAct === ai
+      ? 'Bu müşteride crisp kural ile bulanık sistem aynı aksiyonu öneriyor.'
+      : risky
+        ? `Crisp kural yalnız orana bakıp "${cAct[1].toLowerCase()}" diyor. Bulanık sistem diğer üç bilgiyi de tartıp "${act[1].toLowerCase()}" öneriyor.`
+        : `Crisp kural oran %30'un altında diye bu müşteriye "${cAct[1].toLowerCase()}" diyor. Bulanık sistem diğer bilgilere bakıp "${act[1].toLowerCase()}" öneriyor.`;
+    drawMeter();
+
+    // rules
+    r.w.forEach((w, i) => {
+      $('rb-' + i).style.width = (w * 100) + '%';
+      $('rw-' + i).textContent = fmt(w, 2);
+      const row = $('rule-' + i);
+      row.classList.toggle('off', w === 0);
+      row.classList.toggle('hide', state.only);
+    });
+    $('only-fired').checked = state.only;
+    $('surf-y').value = state.surfY;
+
+    drawAgg(r);
+    scheduleSurface();
+
+    // preset highlight
+    PRESETS.forEach((p, i) => {
+      const on = Object.entries(p.v).every(([k, v]) => state[k] === v);
+      $('preset-' + i).setAttribute('aria-pressed', String(on));
+    });
+    save();
+  }
+
+  document.querySelectorAll('#v-method button').forEach(b => b.addEventListener('click', () => { state.method = b.dataset.m; update(false); }));
+  document.querySelectorAll('#v-esik button').forEach(b => b.addEventListener('click', () => { state.esik = b.dataset.e; update(false); }));
+  const rerenderTheme = () => { surfKey = ''; drawLegend(); update(false); };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rerenderTheme);
+  new MutationObserver(rerenderTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  syncSliders();
+  drawLegend();
+  drawResults();
+  update(false);
+})();
+</script>
